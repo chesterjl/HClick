@@ -1,0 +1,44 @@
+import { XIcon } from '@phosphor-icons/react';
+import { useEffect, type ReactNode } from 'react';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  wide?: boolean; // 1. Add the optional 'wide' prop
+}
+
+export default function Modal({ open, onClose, title, children, wide = false }: Props) { // 2. Destructure with default false
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+  
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+        // 3. Conditionally apply a wider max-width class when 'wide' is true
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-card sm:rounded-2xl ${
+          wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'
+        }`}
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="text-ink-muted hover:text-ink">
+            <XIcon className="h-5 w-5 shrink-0" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

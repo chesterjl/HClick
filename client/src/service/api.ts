@@ -1,0 +1,43 @@
+// client/src/service/api.ts
+
+import axios, { AxiosError } from 'axios';
+
+export const TOKEN_KEY = 'hclick_token';
+export const USER_KEY = 'hclick_user';
+export const LOGOUT_EVENT = 'hclick:logout';
+
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
+  headers: { 'ngrok-skip-browser-warning': 'true' }, // backend CORS allows this header
+});
+
+// Attach the JWT to every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// Expired/invalid token on a protected call -> tell AuthContext to log out.
+// Login 401s are normal "wrong password" errors, so they are skipped.
+api.interceptors.response.use(
+  (res) => res,
+  (error: AxiosError) => {
+    const url = error.config?.url ?? '';
+    const isAuthCall = url.startsWith('/login');
+    if (error.response?.status === 401 && !isAuthCall) {
+      window.dispatchEvent(new Event(LOGOUT_EVENT));
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Prefer the backend's own `message` (see errorHandler.js); fall back to a generic one
+export const getErrorMessage = (err: unknown): string => {
+  if (axios.isAxiosError(err)) {
+    const message = (err.response?.data as { message?: string } | undefined)?.message;
+    if (message) return message;
+    if (!err.response) return 'Cannot reach the server. Check your connection and try again.';
+  }
+  return err instanceof Error ? err.message : 'Something went wrong.';
+};
