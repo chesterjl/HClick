@@ -13,12 +13,9 @@ import { brandService } from '../service/brandService';
 import type { Brand } from '../service/types';
 import { useFetch } from '../utils/useFetch';
 import { PencilIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
-import { useAuth } from '../context/AuthContext';
 
 export default function Brands() {
   const toast = useToast();
-  const { hasRole } = useAuth();
-  const isOwner = hasRole('owner');
   const { data, loading, error, reload } = useFetch(brandService.list);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -54,14 +51,12 @@ export default function Brands() {
         <Button variant="ghost" className="inline-flex h-9 w-9 items-center justify-center p-0" aria-label={`Edit ${c.name}`} onClick={() => { setEditing(c); setFormOpen(true); }}>
           <PencilIcon className="h-4 w-4 shrink-0" />
         </Button>
-        {isOwner && (
           <span title={c.productCount ? `Used by ${c.productCount} product(s)` : undefined}>
             <Button variant="ghost" className="size-9 px-0 hover:text-danger" 
               disabled={(c.productCount ?? 0) > 0} aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)}>
               <TrashIcon className="h-4 w-4 shrink-0" />
             </Button>
           </span>
-        )}
       </div>
     ),
   });

@@ -22,22 +22,18 @@ export default function Modal({ open, onClose, title, children, wide = false }: 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
+        role="dialog" aria-modal="true" aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        // 3. Conditionally apply a wider max-width class when 'wide' is true
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-t-2xl bg-surface p-5 shadow-card sm:rounded-2xl ${
-          wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'
-        }`}
+        className={`flex max-h-[90vh] w-full flex-col rounded-t-2xl bg-surface shadow-card sm:rounded-2xl ${wide ? 'sm:max-w-4xl' : 'sm:max-w-lg'}`}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="text-ink-muted hover:text-ink">
+          <button onClick={onClose} aria-label="Close"
+            className="grid size-8 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink">
             <XIcon className="h-5 w-5 shrink-0" />
           </button>
         </div>
-        {children}
+        <div className="overflow-y-auto p-5">{children}</div>
       </div>
     </div>
   );

@@ -20,8 +20,28 @@ const phone = z.string().trim().regex(/^(|[+\d\s()-]{7,30})$/, 'Enter a valid ph
 const MAX_MONEY = 10_000_000;
 const MAX_STOCK = 1_000_000;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Money: 0..MAX_MONEY with at most 2 decimals (rejects 12.345)
+const twoDecimals = (v) => Math.round(v * 100) / 100 === v;
+const money = z.number().min(0).max(MAX_MONEY).refine(twoDecimals, 'Use at most 2 decimal places');
+
+// Brand/category/company names: need at least one letter (so "123" is rejected),
+// only safe punctuation, extra spaces collapsed. "3M", "A4Tech", "RAM (DDR5)" still pass.
+const catalogName = (max) => z.string().trim()
+  .min(2, 'Name must be at least 2 characters').max(max)
+  .regex(/\p{L}/u, 'Name must include at least one letter, not only numbers')
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} .&'’()\/,+!-]*$/u, "Name can only contain letters, numbers, spaces and . & ' ( ) / , + ! -")
+  .transform((s) => s.replace(/\s+/g, ' '));
+
+// Dates arrive as YYYY-MM-DD (UTC midnight), so one day of slack covers Manila time (UTC+8)
+const purchaseDate = z.coerce.date().refine((d) => d.getTime() <= Date.now() + DAY_MS, 'Purchase date cannot be in the future');
+const expectedDate = z.coerce.date().refine((d) => d.getTime() >= Date.now() - DAY_MS, 'Expected date cannot be in the past');
+
 // ---- Auth / Users ----
-const password = z.string().min(8).max(72); // bcrypt ignores bytes after 72
+const password = z.string().min(8).max(72) // bcrypt ignores bytes after 72
+  .regex(/[A-Za-z]/, 'Password must include a letter')
+  .regex(/\d/, 'Password must include a number');  
 const passwordsMatch = [(d) => d.password === d.confirmPassword, { message: 'Passwords do not match', path: ['confirmPassword'] }];
 
 // Owner creates staff accounts. There is no "role" field on purpose: the service always sets staff.
@@ -48,19 +68,14 @@ const login = z.object({
 });
 
 // ---- Category ----
-const category = z.object({
-  name: z.string().trim().min(1).max(50),
-});
+const category = z.object({ name: catalogName(50) });
 
 // ---- Brand ----
-const brand = z.object({
-  name: z.string().trim().min(1).max(80),
-});
-
+const brand = z.object({ name: catalogName(80) });
 
 // ---- Supplier ----
 const supplier = z.object({
-  name: z.string().trim().min(1).max(120),
+  name: catalogName(120),
   contactPerson: optionalPersonName,
   email: z.union([email, z.literal('')]).optional(),
   phone: phone.optional(),
@@ -73,16 +88,17 @@ const productBase = z.object({
   categoryId: objectId,
   brandId: objectId,
   supplierId: z.union([objectId, z.literal('')]).optional(),
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(120).regex(/\p{L}/u, 'Product name must include at least one letter'),
   sku: z.string().trim().min(1).max(50).toUpperCase()
   .regex(/^[a-z0-9][a-z0-9._\/ -]*$/i, 'SKU can only contain letters, numbers and . _ - /'),
   description: z.string().trim().max(1000).optional(),
   stock: z.coerce.number().int().min(0).max(MAX_STOCK).default(0),
-  reorderLevel: z.coerce.number().int().min(0).optional(),
-  costPrice: z.coerce.number().min(0).max(MAX_MONEY),
-  price: z.coerce.number().min(0).max(MAX_MONEY),
+  reorderLevel: z.coerce.number().int().min(0).max(MAX_STOCK).optional(),
+  costPrice: z.coerce.number().min(0).max(MAX_MONEY).refine(twoDecimals, 'Use at most 2 decimal places'),
+  price: z.coerce.number().positive().max(MAX_MONEY).refine(twoDecimals, 'Use at most 2 decimal places'),
   isActive: boolish.optional(),
 });
+
 // Stock changes only through purchases and sales, so "stock" is not editable here
 const productUpdate = productBase.omit({ stock: true }).partial();
 
@@ -90,12 +106,12 @@ const productUpdate = productBase.omit({ stock: true }).partial();
 const purchase = z.object({
   supplierId: objectId,
   referenceNo: z.string().trim().min(1).max(50).regex(/^[A-Za-z0-9._\/ -]+$/, 'Invalid reference number').optional(),
-  purchaseDate: z.coerce.date().optional(),
+  purchaseDate: purchaseDate.optional(),
   notes: z.string().trim().max(500).optional(),
   items: z.array(z.object({
     productId: objectId,
     quantity: z.number().int().min(1).max(100000),
-    unitCost: z.number().min(0).max(MAX_MONEY),
+    unitCost: money,
   })).min(1).max(100),
 });
 
@@ -111,12 +127,12 @@ const sale = z.object({
 // ---- Preorder / Sale return ----
 const preorder = z.object({
   supplierId: objectId,
-  expectedDate: z.coerce.date().optional(),
+  expectedDate: expectedDate.optional(),
   notes: z.string().trim().max(500).optional(),
   items: z.array(z.object({
     productId: objectId,
     quantity: z.number().int().min(1).max(100000),
-    unitCost: z.number().min(0).max(MAX_MONEY),
+    unitCost: money,
   })).min(1).max(100),
 });
 // "pending" is the starting state only; received/cancelled are final

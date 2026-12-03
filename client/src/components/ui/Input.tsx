@@ -23,7 +23,7 @@ const Input = forwardRef<HTMLInputElement, Props>(({ label, error, adornment, cl
           id={inputId}
           aria-invalid={Boolean(error)}
           className={cn(
-            'h-10 w-full rounded-lg border bg-surface px-3 text-sm placeholder:text-ink-muted/70 focus:border-info focus:outline-none',
+            'h-10 w-full rounded-lg border bg-surface px-3 text-sm placeholder:text-ink-muted/70 focus:border-info focus:outline-none transition-colors focus:ring-2 focus:ring-info/20 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-ink-muted',
             error ? 'border-danger' : 'border-line',
             adornment ? 'pr-10' : false,
             className

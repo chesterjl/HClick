@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { brandService } from '../../service/brandService';
 import type { Brand } from '../../service/types';
+import { catalogNameError } from '../../utils/validators';
 
 interface Props {
   open: boolean;
@@ -29,7 +30,9 @@ export default function BrandFormModal({ open, onClose, brand, onSaved }: Props)
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setNameError('Enter a brand name.');
+    const nameErr = catalogNameError(name, 'brand');
+    if (nameErr) return setNameError(nameErr);
+
     setNameError('');
 
     setSaving(true);

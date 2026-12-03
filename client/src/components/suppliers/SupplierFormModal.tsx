@@ -1,5 +1,4 @@
 // client/src/components/suppliers/SupplierFormModal.tsx
-
 import { useEffect, useState, type FormEvent } from 'react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
@@ -8,7 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { supplierService } from '../../service/supplierService';
 import type { Supplier } from '../../service/types';
-import { isEmail, isPersonName, isPhone, NAME_ERROR, type FormErrors } from '../../utils/validators';
+import { isEmail, isPersonName, isPhone, NAME_ERROR, catalogNameError, type FormErrors } from '../../utils/validators';
 
 interface Props {
   open: boolean;
@@ -44,7 +43,8 @@ export default function SupplierFormModal({ open, onClose, supplier, onSaved }: 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const next: typeof errors = {};
-    if (!form.name.trim()) next.name = 'Enter the company name.';
+    const nameErr = catalogNameError(form.name, 'company');
+    if (nameErr) next.name = nameErr;
     if (form.email.trim() && !isEmail(form.email.trim())) next.email = 'Enter a valid email address.';
 
     if (form.contactPerson.trim() && !isPersonName(form.contactPerson)) next.contactPerson = NAME_ERROR;

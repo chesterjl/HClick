@@ -1,21 +1,20 @@
 // client/src/pages/Purchases.tsx
-// Preorders: owner + staff. Purchase records: owner only (the backend enforces it too).
+// Preorders and Purchases: owner + staff. 
 
 import { useState } from 'react';
 import Preorders from '../components/purchases/Preorders';
 import PurchaseRecords from '../components/purchases/PurchaseRecords';
-import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
 
 type Tab = 'preorders' | 'records';
 
 export default function Purchases() {
-  const { hasRole } = useAuth();
-  const isOwner = hasRole('owner');
   const [tab, setTab] = useState<Tab>('preorders');
 
-  const tabs: { id: Tab; label: string }[] = [{ id: 'preorders', label: 'Preorders' }];
-  if (isOwner) tabs.push({ id: 'records', label: 'Purchase records' });
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'preorders', label: 'Preorders' },
+    { id: 'records', label: 'Purchase records' },
+  ];
 
   return (
     <>
@@ -29,7 +28,7 @@ export default function Purchases() {
           ))}
         </div>
       )}
-      {tab === 'preorders' || !isOwner ? <Preorders /> : <PurchaseRecords />}
+      {tab === 'preorders' ? <Preorders /> : <PurchaseRecords />}
     </>
   );
 }

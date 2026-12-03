@@ -20,7 +20,8 @@ import { NAME_ERROR, NAME_REGEX } from '../../utils/validators';
 const schema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(100).regex(NAME_REGEX, NAME_ERROR),
   email: z.string().trim().pipe(z.email('Enter a valid email address.')),
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).')
+  .regex(/[A-Za-z]/, 'Include at least one letter.').regex(/\d/, 'Include at least one number.'),
   confirmPassword: z.string(),
 }).refine((d) => d.password === d.confirmPassword, { message: 'Passwords do not match.', path: ['confirmPassword'] });
 

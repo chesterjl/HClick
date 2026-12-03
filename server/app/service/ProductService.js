@@ -3,6 +3,9 @@ const Category = require('../models/Category');
 const Brand = require('../models/Brand');
 const Product = require('../models/Product');
 const Preorder = require('../models/Preorder');
+const Sale = require('../models/Sale');
+const Purchase = require('../models/Purchase');
+const Supplier = require('../models/Supplier');
 
 const ApiError = require('../utils/ApiError');
 const { assertId } = require('../utils/IdUtil');
@@ -18,6 +21,10 @@ const assertCategoryExists = async (id) => {
 
 const assertBrandExists = async (id) => {
   if (id && !(await Brand.exists({ _id: id }))) throw new ApiError(400, 'Brand does not exist');
+};
+
+const assertSupplierExists = async (id) => {
+  if (id && !(await Supplier.exists({ _id: id }))) throw new ApiError(400, 'Supplier does not exist');
 };
 
 const getProducts = async (query) => {
@@ -59,6 +66,7 @@ const getProductById = async (id) => {
 const createProduct = async (body, file) => {
   await assertCategoryExists(body.categoryId);
   await assertBrandExists(body.brandId);
+  await assertSupplierExists(body.supplierId);
 
   const image = file ? await uploadBuffer(file.buffer, IMAGE_FOLDER) : {};
   try {
@@ -73,6 +81,7 @@ const updateProduct = async (id, body, file) => {
   assertId(id, 'product id');
   await assertCategoryExists(body.categoryId);
   await assertBrandExists(body.brandId);
+  await assertSupplierExists(body.supplierId);
 
   // findById + save (instead of findByIdAndUpdate) because we need the old imagePublicId
   const product = await Product.findById(id);
@@ -99,8 +108,15 @@ const deleteProduct = async (id) => {
   if (await Preorder.exists({ status: 'pending', 'items.productId': id })) {
     throw new ApiError(409, 'Cannot delete: product is in a pending preorder. Set it inactive instead.');
   }
+
+  const q = { 'items.productId': id };
+  if ((await Sale.exists(q)) || (await Purchase.exists(q))) {
+    throw new ApiError(409, 'Cannot delete: product has sales or purchase history. Set it inactive instead.');
+  }
+
   const product = await Product.findByIdAndDelete(id);
   if (!product) throw new ApiError(404, 'Product not found.');
+
   await deleteImage(product.imagePublicId);
 };
 

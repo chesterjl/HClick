@@ -16,7 +16,8 @@ import type { User } from '../../service/types';
 import { generatePassword } from '../../utils/password';
 
 const schema = z.object({
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).'),
+  password: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).')
+  .regex(/[A-Za-z]/, 'Include at least one letter.').regex(/\d/, 'Include at least one number.'),
   confirmPassword: z.string(),
 }).refine((d) => d.password === d.confirmPassword, { message: 'Passwords do not match.', path: ['confirmPassword'] });
 

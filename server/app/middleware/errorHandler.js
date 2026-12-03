@@ -25,6 +25,9 @@ const errorHandler = (err, req, res, next) => {
   } else if (err.code === 11000) {
     status = 409;
     message = 'Duplicate: ' + Object.keys(err.keyValue).join(', ') + ' already exists.';
+  } else if (err.type === 'entity.parse.failed') {
+    status = 400;
+    message = 'Invalid JSON body.';
   }
 
   if (status === 500) {

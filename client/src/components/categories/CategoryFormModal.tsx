@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { categoryService } from '../../service/categoryService';
 import type { Category } from '../../service/types';
+import { catalogNameError } from '../../utils/validators';
 
 interface Props {
   open: boolean;
@@ -29,7 +30,8 @@ export default function CategoryFormModal({ open, onClose, category, onSaved }: 
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) return setNameError('Enter a category name.');
+    const nameErr = catalogNameError(form.name, 'category');
+    if (nameErr) return setNameError(nameErr);
     setNameError('');
 
     const body = { name: form.name.trim() };

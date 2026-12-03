@@ -1,6 +1,7 @@
 // client/src/components/sales/SaleFormModal.tsx
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Modal from '../ui/Modal';
@@ -10,8 +11,8 @@ import { getErrorMessage } from '../../service/api';
 import { saleService } from '../../service/saleService';
 import type { Product, Sale } from '../../service/types';
 import { formatCurrency } from '../../utils/format';
-import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import { isPersonName, NAME_ERROR } from '../../utils/validators';
+import Dropdown from '../ui/Dropdown';
 
 interface Props {
   open: boolean;
@@ -23,6 +24,7 @@ interface Props {
 interface Row { key: number; productId: string; quantity: string }
 
 const PAYMENT_METHODS: Sale['paymentMethod'][] = ['cash', 'card', 'gcash', 'bank'];
+const PAYMENT_OPTIONS = PAYMENT_METHODS.map((m) => ({ value: m, label: m === 'gcash' ? 'GCash' : m.charAt(0).toUpperCase() + m.slice(1) }));
 
 let nextKey = 1;
 const newRow = (): Row => ({ key: nextKey++, productId: '', quantity: '1' });
@@ -91,9 +93,7 @@ export default function SaleFormModal({ open, onClose, products, onSaved }: Prop
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Customer name (optional)" maxLength={100} placeholder="Walk-in" value={customerName} error={customerError} onChange={(e) => setCustomerName(e.target.value)} />
-          <Select label="Payment method" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as Sale['paymentMethod'])}>
-            {PAYMENT_METHODS.map((m) => <option key={m} value={m} className="capitalize">{m}</option>)}
-          </Select>
+          <Dropdown label="Payment method" value={paymentMethod} options={PAYMENT_OPTIONS} onChange={(v) => setPaymentMethod(v as Sale['paymentMethod'])} />
         </div>
 
         <div className="space-y-2">
@@ -102,16 +102,14 @@ export default function SaleFormModal({ open, onClose, products, onSaved }: Prop
             const p = productOf(r.productId);
             return (
               <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_6rem_8rem_auto] sm:border-0 sm:p-0">
-                <Select aria-label={`Item ${i + 1} product`} className="col-span-2 sm:col-span-1" value={r.productId}
-                  onChange={(e) => updateRow(r.key, { productId: e.target.value })}>
-                  <option value="">Select product</option>
-                  {products.map((o) => (
+                <Dropdown aria-label={`Item ${i + 1} product`} className="col-span-2 sm:col-span-1" placeholder="Select product"
+                  value={r.productId} onChange={(id) => updateRow(r.key, { productId: id })}
+                  options={products.map((o) => ({
+                    value: o._id,
+                    label: `${o.name} (${o.sku}) · ${formatCurrency(o.price)} · ${o.stock} in stock`,
                     // out-of-stock items can't be sold; a product can only appear once per sale
-                    <option key={o._id} value={o._id} disabled={o.stock < 1 || rows.some((x) => x.key !== r.key && x.productId === o._id)}>
-                      {o.name} ({o.sku}) · {formatCurrency(o.price)} · {o.stock} in stock
-                    </option>
-                  ))}
-                </Select>
+                    disabled: o.stock < 1 || rows.some((x) => x.key !== r.key && x.productId === o._id),
+                }))} />
                 <input aria-label={`Item ${i + 1} quantity`} type="number" min="1" max={p?.stock} step="1" placeholder="Qty" className={qtyInput}
                   value={r.quantity} onChange={(e) => updateRow(r.key, { quantity: e.target.value })} />
                 <span className="flex h-10 items-center justify-end text-sm font-medium">{p ? formatCurrency(lineTotal(r)) : '-'}</span>

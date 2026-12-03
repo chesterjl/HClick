@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Modal from '../ui/Modal';
-import Select from '../ui/Select';
 import Textarea from '../ui/Textarea';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
@@ -12,6 +11,7 @@ import { purchaseService } from '../../service/purchaseService';
 import type { Product, Supplier } from '../../service/types';
 import { formatCurrency } from '../../utils/format';
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import Dropdown from '../ui/Dropdown';
 
 interface Props {
   open: boolean;
@@ -97,10 +97,8 @@ export default function PurchaseFormModal({ open, onClose, suppliers, products, 
     <Modal open={open} onClose={onClose} title="Record purchase" wide>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Supplier" value={supplierId} error={errors.supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">Select supplier</option>
-            {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-          </Select>
+          <Dropdown label="Supplier" placeholder="Select supplier" value={supplierId} error={errors.supplierId}
+            onChange={setSupplierId} options={suppliers.map((s) => ({ value: s._id, label: s.name }))} />
           <Input label="Purchase date" type="date" value={purchaseDate} onChange={(e) => setPurchaseDate(e.target.value)} />
         </div>
         <Input label="Reference no. (optional)" maxLength={50} placeholder="Auto-generated if empty" value={referenceNo} onChange={(e) => setReferenceNo(e.target.value)} />
@@ -109,15 +107,13 @@ export default function PurchaseFormModal({ open, onClose, suppliers, products, 
           <p className="text-sm font-medium">Items</p>
           {rows.map((r, i) => (
             <div key={r.key} className="grid grid-cols-[1fr_auto] gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_6rem_8rem_auto] sm:border-0 sm:p-0">
-              <Select aria-label={`Item ${i + 1} product`} className="col-span-2 sm:col-span-1" value={r.productId} onChange={(e) => pickProduct(r, e.target.value)}>
-                <option value="">Select product</option>
-                {products.map((p) => (
-                  // a product can only appear once per purchase (backend rejects duplicates)
-                  <option key={p._id} value={p._id} disabled={rows.some((o) => o.key !== r.key && o.productId === p._id)}>
-                    {p.name} ({p.sku})
-                  </option>
-                ))}
-              </Select>
+              <Dropdown aria-label={`Item ${i + 1} product`} className="col-span-2 sm:col-span-1" placeholder="Select product"
+                value={r.productId} onChange={(id) => pickProduct(r, id)}
+                // a product can only appear once per purchase (backend rejects duplicates)
+                options={products.map((p) => ({
+                  value: p._id, label: `${p.name} (${p.sku})`,
+                  disabled: rows.some((o) => o.key !== r.key && o.productId === p._id),
+                }))} />
               <input aria-label={`Item ${i + 1} quantity`} type="number" min="1" step="1" placeholder="Qty" className={cell}
                 value={r.quantity} onChange={(e) => updateRow(r.key, { quantity: e.target.value })} />
               <input aria-label={`Item ${i + 1} unit cost`} type="number" min="0" step="0.01" placeholder="Unit cost" className={cell}

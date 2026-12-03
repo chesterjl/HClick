@@ -14,17 +14,6 @@ export default function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         <ListIcon className="h-6 w-6 shrink-0" />
       </button>
 
-      {/* Search is a shell for now; wiring comes with the Products CRUD step */}
-      {/* <div className="relative max-w-md flex-1">
-        <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-        <input
-          type="search"
-          placeholder="Search"
-          aria-label="Search"
-          className="h-10 w-full rounded-full border border-line bg-canvas pl-9 pr-4 text-sm focus:border-info focus:outline-none"
-        />
-      </div> */}
-
       <div className="ml-auto flex items-center gap-3">
         <Link to="/account" className="flex items-center gap-2" aria-label="Account">
           <span className="grid size-9 place-items-center rounded-full bg-primary-soft text-sm font-semibold text-primary">

@@ -56,12 +56,12 @@ export default function Table<T>({
       </div>
 
       {/* Tablet/desktop: existing table */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[560px] text-left text-sm">
+      <div className="overflow-x-auto rounded-lg border border-line">
+        <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
           <thead>
-            <tr className="border-b border-line text-ink-muted">
+            <tr className="border-b border-line bg-canvas/60 text-xs uppercase tracking-wide text-ink-muted">
               {columns.map((c) => (
-                <th key={c.header} className={`px-3 py-2.5 font-medium ${c.className ?? ''}`}>
+                <th key={c.header} className={`px-3 py-2.5 font-semibold ${c.className ?? ''}`}>
                   {c.header}
                 </th>
               ))}

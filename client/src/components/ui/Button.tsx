@@ -12,8 +12,8 @@ interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover',
-  secondary: 'border border-line bg-surface text-ink hover:bg-canvas',
+  primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
+  secondary: 'border border-line bg-surface text-ink hover:bg-canvas shadow-sm',
   ghost: 'text-ink-muted hover:bg-canvas hover:text-ink',
   danger: 'bg-danger text-white hover:opacity-90',
 };
@@ -23,7 +23,7 @@ export default function Button({ variant = 'primary', loading, disabled, classNa
     <button
       disabled={disabled || loading}
       className={cn(
-        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60',
         variants[variant],
         className
       )}

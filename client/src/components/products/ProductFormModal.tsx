@@ -4,13 +4,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Modal from '../ui/Modal';
-import Select from '../ui/Select';
 import Textarea from '../ui/Textarea';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { productService } from '../../service/productService';
 import type { Brand, Category, Product, Supplier } from '../../service/types';
 import { MAX_MONEY, MAX_STOCK, SKU_REGEX, type FormErrors } from '../../utils/validators';
+import Dropdown from '../ui/Dropdown';
 
 interface Props {
   open: boolean;
@@ -37,6 +37,7 @@ interface FormState {
 }
 
 type Field = 'categoryId' | 'brandId' | 'name' | 'sku' | 'stock' | 'reorderLevel' | 'costPrice' | 'price' | 'image'; 
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 const EMPTY: FormState = {
   categoryId: '', 
@@ -106,7 +107,7 @@ export default function ProductFormModal({
 
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null;
-    if (picked && !picked.type.startsWith('image/')) return setErrors({ ...errors, image: 'Choose an image file.' });
+    if (picked && !IMAGE_TYPES.includes(picked.type)) return setErrors({ ...errors, image: 'Use a JPG, PNG, WebP or GIF image.' });
     if (picked && picked.size > MAX_IMAGE) return setErrors({ ...errors, image: 'Image is too large (max 5MB).' });
     setErrors({ ...errors, image: undefined });
     setFile(picked);
@@ -118,6 +119,11 @@ export default function ProductFormModal({
     if (!form.brandId) next.brandId = 'Choose a brand.'; 
     if (!form.categoryId) next.categoryId = 'Choose a category.';
     if (!form.name.trim()) next.name = 'Enter a product name.';
+    else if (!/\p{L}/u.test(form.name)) next.name = 'Product name must include at least one letter.';
+
+    if (!(toNumber(form.price) > 0 && toNumber(form.price) <= MAX_MONEY)) {
+      next.price = 'Enter a price above 0, up to 10,000,000.';
+    }
     
     // SKU Validation (Replaced old logic)
     if (!form.sku.trim()) {
@@ -154,6 +160,7 @@ export default function ProductFormModal({
     e.preventDefault();
     if (!validate() || errors.image) return;
 
+
     const fd = new FormData();
     fd.append('brandId', form.brandId);
     fd.append('categoryId', form.categoryId);
@@ -187,29 +194,22 @@ export default function ProductFormModal({
         <Input label="Name" value={form.name} error={errors.name} onChange={set('name')} />
         
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Brand" value={form.brandId} error={errors.brandId} onChange={set('brandId')}>
-            <option value="">Select brand</option>
-            {brands.map((b) => <option key={b._id} value={b._id}>{b.name}</option>)}
-          </Select>
-          <Select label="Category" value={form.categoryId} error={errors.categoryId} onChange={set('categoryId')}>
-            <option value="">Select category</option>
-            {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-          </Select>
+          <Dropdown label="Brand" placeholder="Select brand" value={form.brandId} error={errors.brandId}
+            onChange={(v) => setForm({ ...form, brandId: v })}
+            options={brands.map((b) => ({ value: b._id, label: b.name }))} />
+          <Dropdown label="Category" placeholder="Select category" value={form.categoryId} error={errors.categoryId}
+            onChange={(v) => setForm({ ...form, categoryId: v })}
+            options={categories.map((c) => ({ value: c._id, label: c.name }))} />
         </div>
-        
         <Input label="SKU" value={form.sku} error={errors.sku} onChange={set('sku')} />
-        
-        <Select label="Supplier (optional)" value={form.supplierId} onChange={set('supplierId')}>
-          <option value="">No supplier</option>
-          {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-        </Select>
-        
+        <Dropdown label="Supplier (optional)" value={form.supplierId}
+          onChange={(v) => setForm({ ...form, supplierId: v })}
+          options={[{ value: '', label: 'No supplier' }, ...suppliers.map((s) => ({ value: s._id, label: s.name }))]} />
         <Textarea label="Description (optional)" value={form.description} onChange={set('description')} />
-        
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Cost price" type="number" min="0" step="0.01" value={form.costPrice} error={errors.costPrice} onChange={set('costPrice')} />
           <Input label="Selling price" type="number" min="0" step="0.01" value={form.price} error={errors.price} onChange={set('price')} />
-          <Input label={product ? 'Stock (changes via purchases/sales)' : 'Starting stock'} type="number" min="0" step="1"
+          <Input label={product ? 'Stock' : 'Starting stock'} type="number" min="0" step="1"
             value={form.stock} error={errors.stock} onChange={set('stock')} disabled={Boolean(product)} />
           <Input label="Reorder level" type="number" min="0" step="1" value={form.reorderLevel} error={errors.reorderLevel} onChange={set('reorderLevel')} />
         </div>
@@ -220,7 +220,7 @@ export default function ProductFormModal({
             {preview && (
               <img src={preview}alt={form.name || 'Product preview'} className="h-56 w-full rounded-lg border border-line bg-canvas object-contain sm:h-64"/>
             )}
-            <input id="product-image" type="file" accept="image/*" onChange={onFile} className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium" />
+            <input id="product-image" type="file" accept={IMAGE_TYPES.join(',')} onChange={onFile} className="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-canvas file:px-3 file:py-2 file:text-sm file:font-medium" />
           </div>
           {errors.image && <p className="text-xs text-danger">{errors.image}</p>}
         </div>

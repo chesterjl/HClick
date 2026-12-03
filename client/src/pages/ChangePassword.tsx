@@ -15,7 +15,8 @@ import { getErrorMessage } from '../service/api';
 
 const schema = z.object({
   currentPassword: z.string().min(1, 'Enter your temporary password.'),
-  newPassword: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).'),
+  newPassword: z.string().min(8, 'Password must be at least 8 characters.').max(72, 'Password is too long (max 72).')
+  .regex(/[A-Za-z]/, 'Include at least one letter.').regex(/\d/, 'Include at least one number.'),
   confirmPassword: z.string(),
 })
   .refine((d) => d.newPassword === d.confirmPassword, { message: 'Passwords do not match.', path: ['confirmPassword'] })

@@ -6,7 +6,6 @@ import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Modal from '../ui/Modal';
-import Select from '../ui/Select';
 import Textarea from '../ui/Textarea';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
@@ -14,6 +13,8 @@ import { preorderService } from '../../service/preorderService';
 import { productService } from '../../service/productService';
 import type { Supplier } from '../../service/types';
 import { formatCurrency } from '../../utils/format';
+import Dropdown from '../ui/Dropdown';
+import Select from '../ui/Select';
 
 interface Props {
   open: boolean;
@@ -100,10 +101,8 @@ export default function PreorderFormModal({ open, onClose, suppliers, defaultSup
     <Modal open={open} onClose={onClose} title="New preorder" wide>
       <form onSubmit={onSubmit} noValidate className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Select label="Supplier" value={supplierId} error={errors.supplierId} onChange={(e) => changeSupplier(e.target.value)}>
-            <option value="">Select supplier</option>
-            {suppliers.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-          </Select>
+          <Dropdown label="Supplier" placeholder="Select supplier" value={supplierId} error={errors.supplierId}
+            onChange={changeSupplier} options={suppliers.map((s) => ({ value: s._id, label: s.name }))} />
           <Input label="Expected delivery (optional)" type="date" value={expectedDate} onChange={(e) => setExpectedDate(e.target.value)} />
         </div>
 

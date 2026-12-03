@@ -21,6 +21,7 @@ import { cn } from '../utils/cn';
 import { formatCurrency } from '../utils/format';
 import { useDebounce } from '../utils/useDebounce';
 import { useFetch } from '../utils/useFetch';
+import Badge from '../components/ui/Badge';
 
 const LIMIT = 10;
 
@@ -102,11 +103,7 @@ export default function Products() {
     { header: 'Price', cell: (p) => formatCurrency(p.price), className: 'text-right' },
     {
       header: 'Status',
-      cell: (p) => (
-        <span className={cn('rounded-full px-2 py-0.5 text-xs font-medium', p.isActive ? 'bg-success-soft text-success' : 'bg-danger-soft text-danger')}>
-          {p.isActive ? 'Active' : 'Inactive'}
-        </span>
-      ),
+        cell: (p) => <Badge tone={p.isActive ? 'success' : 'danger'}>{p.isActive ? 'Active' : 'Inactive'}</Badge>,
     },
   ];
 
