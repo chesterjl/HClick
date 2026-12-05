@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Purchase = require('../models/Purchase');
 const Supplier = require('../models/Supplier');
+const { logMovements, receiveUpdate } = require('./StockService'); // existing import, add receiveUpdate
 const makeRef = require('../utils/RefUtil');
 const ApiError = require('../utils/ApiError');
 const { assertId } = require('../utils/IdUtil');
@@ -19,8 +20,8 @@ const createPurchase = async (body, userId) => {
   const ids = items.map((i) => i.productId);
   if (new Set(ids).size !== ids.length) throw new ApiError(400, 'Duplicate products in items');
 
-  const products = await Product.find({ _id: { $in: ids } }).select('name');
-  if (products.length !== ids.length) throw new ApiError(400, 'One or more products do not exist');
+  const products = await Product.find({ _id: { $in: ids }, supplierId, isActive: true }).select('name');
+  if (products.length !== ids.length) throw new ApiError(400, 'All products must be active and belong to the selected supplier');
   const nameById = new Map(products.map((p) => [p.id, p.name]));
 
   const lineItems = items.map((i) => ({
@@ -49,10 +50,11 @@ const createPurchase = async (body, userId) => {
       );
       await Product.bulkWrite(
         lineItems.map((i) => ({
-          updateOne: { filter: { _id: i.productId }, update: { $inc: { stock: i.quantity } } },
+          updateOne: { filter: { _id: i.productId }, update: receiveUpdate(i) },
         })),
         { session }
       );
+      await logMovements('purchase', purchase.referenceNo, userId, lineItems.map((i) => ({ productId: i.productId, change: i.quantity })), session);
     });
   } finally {
     await session.endSession();

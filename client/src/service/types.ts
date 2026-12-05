@@ -1,6 +1,6 @@
 // client/src/service/types.ts
 
-export type Role = 'owner' | 'staff';
+export type Role = 'owner' | 'manager' | 'staff';
 
 export interface User {
   _id: string;
@@ -59,7 +59,7 @@ export interface Product {
   description?: string;
   stock: number;
   reorderLevel: number;
-  costPrice: number;
+  costPrice?: number; 
   price: number;
   isActive: boolean;
   imageUrl?: string;
@@ -184,19 +184,28 @@ export interface ReportPage<T> {
 }
 
 export interface StaffRow {
-  userId: string; name: string; email: string; role: Role; isActive: boolean;
-  sales: number; itemsSold: number; revenue: number; avgSale: number; lastSaleAt: string | null;
+  userId: string; 
+  name: string; 
+  email: string; 
+  role: Role; 
+  isActive: boolean;
+  sales: number; 
+  itemsSold: number; 
+  revenue: number; 
+  profit: number;
+  avgSale: number; 
+  lastSaleAt: string | null;
 }
 export interface StaffReport {
   range: ReportRange;
-  summary: { staffCount: number; activeStaff: number; totalSales: number; totalRevenue: number };
+  summary: { staffCount: number; activeStaff: number; totalSales: number; totalProfit: number; totalRevenue: number };
   rows: StaffRow[];
 }
 
 export type StockStatus = 'in' | 'low' | 'out';
 export interface InventoryRow {
   _id: string; name: string; sku: string; category: string; brand: string;
-  stock: number; reorderLevel: number; costPrice: number; price: number; stockValue: number; status: StockStatus;
+  stock: number; reorderLevel: number; costPrice?: number; price: number; stockValue: number; status: StockStatus;
 }
 export interface InventoryReport extends ReportPage<InventoryRow> {
   summary: { products: number; units: number; costValue: number; retailValue: number; lowStock: number; outOfStock: number };
@@ -216,4 +225,17 @@ export interface ReturnsReport extends ReportPage<ReturnRow> {
   range: ReportRange;
   summary: { returns: number; units: number; totalRefund: number };
   topProducts: { productId: string; name: string; quantity: number; refund: number }[];
+}
+
+export type StockReason = 'damaged' | 'lost' | 'found' | 'recount' | 'other';
+export type MovementType = 'sale' | 'return' | 'purchase' | 'preorder' | 'adjustment';
+export interface StockMovement {
+  _id: string; type: MovementType; change: number; reason?: StockReason; note?: string;
+  refNo?: string; createdBy: { _id: string; name: string } | null; createdAt: string;
+}
+
+export type AuditAction = 'create' | 'update' | 'delete' | 'adjust' | 'status' | 'reset_password' | 'return';
+export type AuditEntity = 'product' | 'category' | 'brand' | 'supplier' | 'user' | 'preorder' | 'purchase' | 'sale';
+export interface AuditLog {
+  _id: string; actorName: string; action: AuditAction; entity: AuditEntity; summary: string; createdAt: string;
 }

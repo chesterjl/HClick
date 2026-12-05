@@ -6,6 +6,7 @@ const Preorder = require('../models/Preorder');
 const Sale = require('../models/Sale');
 const Purchase = require('../models/Purchase');
 const Supplier = require('../models/Supplier');
+const StockMovement = require('../models/StockMovement');
 
 const ApiError = require('../utils/ApiError');
 const { assertId } = require('../utils/IdUtil');
@@ -17,6 +18,7 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const assertCategoryExists = async (id) => {
   if (id && !(await Category.exists({ _id: id }))) throw new ApiError(400, 'Category does not exist');
+
 };
 
 const assertBrandExists = async (id) => {
@@ -115,9 +117,11 @@ const deleteProduct = async (id) => {
   }
 
   const product = await Product.findByIdAndDelete(id);
+  await StockMovement.deleteMany({ productId: id });
   if (!product) throw new ApiError(404, 'Product not found.');
 
   await deleteImage(product.imagePublicId);
+  return product;
 };
 
 module.exports = { getProducts, getProductById, createProduct, updateProduct, deleteProduct };

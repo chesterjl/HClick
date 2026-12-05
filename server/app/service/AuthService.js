@@ -41,4 +41,13 @@ const changePassword = async (userId, body) => {
   return authResponse(user);
 };
 
-module.exports = { login, changePassword };
+const updateProfile = async (userId, body) => {
+  const user = await User.findById(userId);
+  if (!user) throw new ApiError(401, 'User no longer exists.');
+  user.name = body.name;
+  if (body.phone !== undefined) user.phone = body.phone || undefined;
+  await user.save(); // password untouched, so the bcrypt hook is skipped
+  return user;
+};
+
+module.exports = { login, changePassword, updateProfile  };

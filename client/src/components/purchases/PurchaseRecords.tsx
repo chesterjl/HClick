@@ -9,7 +9,6 @@ import PageHeader from '../ui/PageHeader';
 import Pagination from '../ui/Pagination';
 import Select from '../ui/Select';
 import Table from '../ui/Table';
-import { productService } from '../../service/productService';
 import { purchaseService } from '../../service/purchaseService';
 import { supplierService } from '../../service/supplierService';
 import type { Purchase } from '../../service/types';

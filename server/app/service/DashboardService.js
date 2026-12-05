@@ -2,6 +2,7 @@
 const Product = require('../models/Product');
 const Sale = require('../models/Sale');
 const { DAY, TIMEZONE, startOfDay, startOfMonth } = require('../utils/dates');
+const SaleReturn = require('../models/SaleReturn');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 // YYYY-MM-DD in Manila time; matches the $dateToString format below
@@ -13,7 +14,7 @@ const getDashboard = async () => {
   const trendStart = new Date(todayStart.getTime() - 29 * DAY); // 30 days including today
   const last30 = { $match: { createdAt: { $gte: trendStart } } };
 
-  const [revenueRows, trendRows, topProducts, payments, productRows, lowStockItems] = await Promise.all([
+  const [revenueRows, trendRows, topProducts, payments, productRows, lowStockItems, refundRows, refundTrend] = await Promise.all([
     Sale.aggregate([
       { $match: { createdAt: { $gte: monthStart } } },
       {
@@ -69,24 +70,45 @@ const getDashboard = async () => {
       .sort('stock')
       .limit(5)
       .lean(),
+    SaleReturn.aggregate([
+      { $match: { createdAt: { $gte: monthStart } } },
+      {
+        $group: {
+          _id: null,
+          month: { $sum: '$totalRefund' },
+          today: { $sum: { $cond: [{ $gte: ['$createdAt', todayStart] }, '$totalRefund', 0] } },
+        },
+      },
+    ]),
+    SaleReturn.aggregate([
+      last30,
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TIMEZONE } },
+          refund: { $sum: '$totalRefund' },
+        },
+      },
+    ]),
   ]);
 
   const r = revenueRows[0] ?? {};
   const p = productRows[0] ?? {};
+  const f = refundRows[0] ?? {};
+  const refundByDay = new Map(refundTrend.map((x) => [x._id, x.refund]));
 
   // Fill days with no sales so the chart line has no gaps
   const byDay = new Map(trendRows.map((row) => [row._id, row]));
   const trend = Array.from({ length: 30 }, (_, i) => {
     const date = dayKey(new Date(trendStart.getTime() + i * DAY));
     const row = byDay.get(date);
-    return { date, revenue: round2(row?.revenue ?? 0), sales: row?.sales ?? 0 };
+    return { date, revenue: round2((row?.revenue ?? 0) - (refundByDay.get(date) ?? 0)), sales: row?.sales ?? 0 };
   });
 
   return {
     summary: {
-      todayRevenue: round2(r.todayRevenue ?? 0),
+      todayRevenue: round2((r.todayRevenue ?? 0) - (f.today ?? 0)),
       todaySales: r.todaySales ?? 0,
-      monthRevenue: round2(r.monthRevenue ?? 0),
+      monthRevenue: round2((r.monthRevenue ?? 0) - (f.month ?? 0)),
       monthSales: r.monthSales ?? 0,
       products: p.products ?? 0,
       lowStock: p.lowStock ?? 0,

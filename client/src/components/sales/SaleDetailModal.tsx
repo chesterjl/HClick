@@ -13,6 +13,7 @@ import { saleService } from '../../service/saleService';
 import type { SaleItem } from '../../service/types';
 import { formatCurrency, formatDateTime } from '../../utils/format';
 import { useFetch } from '../../utils/useFetch';
+import { PrinterIcon } from '@phosphor-icons/react';
 
 // Rendered only while a sale is selected, so it fetches once per open
 export default function SaleDetailModal({ id, onClose }: { id: string; onClose: () => void }) {
@@ -79,8 +80,11 @@ export default function SaleDetailModal({ id, onClose }: { id: string; onClose: 
           />
           <p className="text-right text-lg font-semibold">Total: {formatCurrency(s.totalAmount)}</p>
 
-          {canReturn && !returning && (
-            <div className="flex justify-end"><Button variant="secondary" onClick={() => setReturning(true)}>Return items</Button></div>
+          {!returning && (
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => window.print()}><PrinterIcon className="h-4 w-4 shrink-0" /> Print receipt</Button>
+              {canReturn && <Button variant="secondary" onClick={() => setReturning(true)}>Return items</Button>}
+            </div>
           )}
 
           {returning && (
@@ -105,6 +109,51 @@ export default function SaleDetailModal({ id, onClose }: { id: string; onClose: 
               </div>
             </div>
           )}
+          <div id="receipt" className="hidden text-[13px] text-black print:block">
+            <h1 className="text-5xl font-bold tracking-tight text-[#2d5a8a]">RECEIPT</h1>
+            <p className="mt-3 font-semibold">HClick</p>
+
+            <div className="mt-8 flex justify-between gap-8">
+              <div>
+                <p className="font-bold uppercase text-[#2d5a8a]">Bill to</p>
+                <p>{s.customerName || 'Walk-in'}</p>
+              </div>
+              <dl className="grid grid-cols-[auto_auto] gap-x-8 gap-y-1">
+                <dt className="font-bold uppercase text-[#2d5a8a]">Receipt #</dt><dd className="text-right">{s.invoiceNo}</dd>
+                <dt className="font-bold uppercase text-[#2d5a8a]">Date</dt><dd className="text-right">{formatDateTime(s.createdAt)}</dd>
+                <dt className="font-bold uppercase text-[#2d5a8a]">Payment</dt><dd className="text-right capitalize">{s.paymentMethod}</dd>
+                <dt className="font-bold uppercase text-[#2d5a8a]">Sold by</dt><dd className="text-right">{s.soldBy?.name ?? '-'}</dd>
+              </dl>
+            </div>
+
+            <table className="mt-8 w-full border-collapse">
+              <thead>
+                <tr className="border-y border-[#2d5a8a] font-bold uppercase text-[#2d5a8a]">
+                  <th className="w-12 py-2 text-left">Qty</th>
+                  <th className="py-2 text-left">Description</th>
+                  <th className="py-2 text-right">Unit price</th>
+                  <th className="py-2 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.items.map((i) => (
+                  <tr key={i.productId}>
+                    <td className="py-2">{i.quantity}</td>
+                    <td className="py-2">{i.name}</td>
+                    <td className="py-2 text-right">{formatCurrency(i.unitPrice)}</td>
+                    <td className="py-2 text-right">{formatCurrency(i.subtotal)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="mt-4 flex justify-end gap-10 border-t border-[#2d5a8a] pt-3 text-lg font-bold text-[#2d5a8a]">
+              <span>TOTAL</span><span>{formatCurrency(s.totalAmount)}</span>
+            </div>
+
+            <p className="mt-16 font-bold uppercase text-[#2d5a8a]">Terms &amp; conditions</p>
+            <p>Thank you for your purchase. Please keep this receipt for returns.</p>
+          </div>
         </div>
       )}
     </Modal>

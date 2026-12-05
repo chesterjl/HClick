@@ -6,6 +6,7 @@ const { Schema } = mongoose;
 const itemSchema = new Schema({
   productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
   name: { type: String, required: true },
+  unitCost: { type: Number, min: 0 }, // cost price at the time of sale (older records don't have it)
   quantity: { type: Number, required: true, min: 1 },
   unitPrice: { type: Number, required: true, min: 0 },
   refundAmount: { type: Number, required: true, min: 0 },
@@ -20,5 +21,7 @@ const saleReturnSchema = new Schema({
   totalRefund: { type: Number, required: true, min: 0 },
   processedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
+
+saleReturnSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('SaleReturn', saleReturnSchema);

@@ -5,17 +5,19 @@ import { useState } from 'react';
 import Preorders from '../components/purchases/Preorders';
 import PurchaseRecords from '../components/purchases/PurchaseRecords';
 import { cn } from '../utils/cn';
+import { useAuth } from '../context/AuthContext';
 
 type Tab = 'preorders' | 'records';
 
 export default function Purchases() {
+  const { hasRole } = useAuth();
   const [tab, setTab] = useState<Tab>('preorders');
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'preorders', label: 'Preorders' },
-    { id: 'records', label: 'Purchase records' },
+    ...(hasRole('owner', 'manager') ? [{ id: 'records' as Tab, label: 'Purchase records' }] : []),
   ];
-
+  
   return (
     <>
       {tabs.length > 1 && (

@@ -7,7 +7,8 @@ import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { supplierService } from '../../service/supplierService';
 import type { Supplier } from '../../service/types';
-import { isEmail, isPersonName, isPhone, NAME_ERROR, catalogNameError, type FormErrors } from '../../utils/validators';
+import PhoneField from '../ui/PhoneField';
+import { isEmail, isPersonName, isPhone, toPhoneApi, toPhoneInput, PHONE_ERROR, NAME_ERROR, catalogNameError, type FormErrors } from '../../utils/validators';
 
 interface Props {
   open: boolean;
@@ -20,7 +21,7 @@ const fromSupplier = (s: Supplier | null) => ({
   name: s?.name ?? '',
   contactPerson: s?.contactPerson ?? '',
   email: s?.email ?? '',
-  phone: s?.phone ?? '',
+  phone: toPhoneInput(s?.phone ?? ''),
   address: s?.address ?? '',
   isActive: s?.isActive ?? true,
 });
@@ -48,14 +49,18 @@ export default function SupplierFormModal({ open, onClose, supplier, onSaved }: 
     if (form.email.trim() && !isEmail(form.email.trim())) next.email = 'Enter a valid email address.';
 
     if (form.contactPerson.trim() && !isPersonName(form.contactPerson)) next.contactPerson = NAME_ERROR;
-    if (form.phone.trim() && !isPhone(form.phone)) next.phone = 'Enter a valid phone number.';
+    if (form.phone && !isPhone(form.phone)) next.phone = PHONE_ERROR;
     setErrors(next);
     if (Object.keys(next).length) return;
 
     // Empty strings are accepted by the backend (and let you clear a field on edit)
     const body = {
-      name: form.name.trim(), contactPerson: form.contactPerson.trim(), email: form.email.trim(),
-      phone: form.phone.trim(), address: form.address.trim(), isActive: form.isActive,
+      name: form.name.trim(), 
+      contactPerson: form.contactPerson.trim(), 
+      email: form.email.trim(),
+      phone: toPhoneApi(form.phone),
+      address: form.address.trim(), 
+      isActive: form.isActive,
     };
     setSaving(true);
     try {
@@ -76,7 +81,7 @@ export default function SupplierFormModal({ open, onClose, supplier, onSaved }: 
         <Input label="Company name" maxLength={120} value={form.name} error={errors.name} onChange={set('name')} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Input label="Contact person" maxLength={100} value={form.contactPerson} error={errors.contactPerson} onChange={set('contactPerson')} />
-          <Input label="Phone" type="tel" maxLength={30} value={form.phone} error={errors.phone} onChange={set('phone')} />
+          <PhoneField label="Phone" value={form.phone} error={errors.phone} onChange={(v) => setForm({ ...form, phone: v })} />
         </div>
         <Input label="Email" type="email" value={form.email} error={errors.email} onChange={set('email')} />
         <Input label="Address" maxLength={200} value={form.address} onChange={set('address')} />

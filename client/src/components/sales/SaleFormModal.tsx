@@ -5,14 +5,13 @@ import { PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import Modal from '../ui/Modal';
-import Select from '../ui/Select';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../service/api';
 import { saleService } from '../../service/saleService';
 import type { Product, Sale } from '../../service/types';
 import { formatCurrency } from '../../utils/format';
-import { isPersonName, NAME_ERROR } from '../../utils/validators';
 import Dropdown from '../ui/Dropdown';
+import { catalogNameError } from '../../utils/validators';
 
 interface Props {
   open: boolean;
@@ -57,7 +56,8 @@ export default function SaleFormModal({ open, onClose, products, onSaved }: Prop
     e.preventDefault();
 
     const name = customerName.trim();
-    if (name && !isPersonName(name)) return setCustomerError(NAME_ERROR);
+    const customerErr = name ? catalogNameError(name, 'customer') : '';
+    if (customerErr) return setCustomerError(customerErr);
     setCustomerError('');
 
     let message = '';

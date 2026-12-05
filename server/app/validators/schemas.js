@@ -15,7 +15,12 @@ const email = z.string().trim().toLowerCase().max(254).pipe(z.email()); // add .
 const personName = z.string().trim().min(2).max(100)
   .regex(/^\p{L}[\p{L} .'’-]*$/u, "Name can only contain letters, spaces and . ' -");
 const optionalPersonName = z.union([personName, z.literal('')]).optional(); // '' lets the form clear the field
-const phone = z.string().trim().regex(/^(|[+\d\s()-]{7,30})$/, 'Enter a valid phone number');
+// PH mobile only. Accepts 9XXXXXXXXX, 09XXXXXXXXX or +639XXXXXXXXX; stored as +639XXXXXXXXX. '' clears the field.
+const PH_MOBILE = /^(\+63|0)?9\d{9}$/;
+const compact = (v) => v.replace(/[\s-]/g, '');
+const phone = z.string().trim()
+  .refine((v) => v === '' || PH_MOBILE.test(compact(v)), 'Enter a valid Philippine mobile number (e.g. +63 917 123 4567)')
+  .transform((v) => (v === '' ? '' : `+63${compact(v).replace(/^(\+63|0)/, '')}`));
 
 const MAX_MONEY = 10_000_000;
 const MAX_STOCK = 1_000_000;
@@ -115,8 +120,9 @@ const purchase = z.object({
   })).min(1).max(100),
 });
 
+const optionalCustomerName = z.union([catalogName(100), z.literal('')]).optional();
 const sale = z.object({
-  customerName: optionalPersonName,
+  customerName: optionalCustomerName,
   paymentMethod: z.enum(['cash', 'card', 'gcash', 'bank']).optional(),
   items: z.array(z.object({
     productId: objectId,
@@ -165,12 +171,21 @@ const listQuery = z.object({
   lowStock: z.enum(['true', 'false']).optional(),
   status: z.enum(['active', 'inactive', 'pending', 'received', 'cancelled', 'in', 'low', 'out']).optional(),
   paymentMethod: z.enum(['cash', 'card', 'gcash', 'bank']).optional(),
+  entity: z.enum(['product', 'category', 'brand', 'supplier', 'user', 'preorder', 'purchase', 'sale']).optional(),
   from: day.optional(),
   to: day.optional(),
 });
 
+const stockAdjustment = z.object({
+  change: z.number().int().min(-MAX_STOCK).max(MAX_STOCK).refine((v) => v !== 0, 'Change cannot be 0'),
+  reason: z.enum(['damaged', 'lost', 'found', 'recount', 'other']),
+  note: z.string().trim().max(200).optional(),
+}).refine((d) => d.reason !== 'other' || d.note, { message: 'Add a note when the reason is "other"', path: ['note'] });
+
+const updateProfile = z.object({ name: personName, phone: phone.optional() });
+const userRole = z.object({ role: z.enum(['staff', 'manager']) });
 module.exports = {
   createUser, resetPassword, changePassword, login, category, brand, supplier,
-  productCreate: productBase, productUpdate,
+  productCreate: productBase, productUpdate, stockAdjustment, updateProfile, userRole,
   purchase, sale, userStatus, preorder, preorderStatus, saleReturn, listQuery
 };

@@ -21,4 +21,6 @@ const purchaseSchema = new Schema({
   createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
 
+purchaseSchema.index({ supplierId: 1, purchaseDate: -1 });
+
 module.exports = mongoose.model('Purchase', purchaseSchema);

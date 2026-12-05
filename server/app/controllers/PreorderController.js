@@ -6,6 +6,7 @@ const PreorderService = require('../service/PreorderService');
 const asyncHandler = require('../utils/asyncHandler');
 const { validate } = require('../middleware/validate');
 const schemas = require('../validators/schemas');
+const audit = require('../utils/AuditUtil');
 
 router.get('/', asyncHandler(async (req, res) => {
   const result = await PreorderService.getPreorders(req.query);
@@ -20,6 +21,7 @@ router.post('/', validate(schemas.preorder), asyncHandler(async (req, res) => {
 router.patch('/:id/status', validate(schemas.preorderStatus), asyncHandler(async (req, res) => {
   const data = await PreorderService.updateStatus(req.params.id, req.body.status, req.user.id);
   const message = data.status === 'received' ? 'Preorder received. Stock updated.' : 'Preorder cancelled.';
+  audit.log(req.user, 'status', 'preorder', data._id, `Marked preorder ${data.referenceNo} as ${data.status}`);
   res.status(200).json({ success: true, message, data });
 }));
 

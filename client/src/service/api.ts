@@ -8,7 +8,7 @@ export const LOGOUT_EVENT = 'hclick:logout';
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000',
-  headers: { 'ngrok-skip-browser-warning': 'true' }, // backend CORS allows this header
+  headers: import.meta.env.DEV ? { 'ngrok-skip-browser-warning': 'true' } : {},
 });
 
 // Attach the JWT to every request
@@ -18,16 +18,38 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Expired/invalid token on a protected call -> tell AuthContext to log out.
-// Login 401s are normal "wrong password" errors, so they are skipped.
+// Handle expired tokens and required password changes
 api.interceptors.response.use(
   (res) => res,
   (error: AxiosError) => {
     const url = error.config?.url ?? '';
     const isAuthCall = url.startsWith('/login');
+
     if (error.response?.status === 401 && !isAuthCall) {
       window.dispatchEvent(new Event(LOGOUT_EVENT));
     }
+
+    const data = error.response?.data as { code?: string } | undefined;
+
+    if (error.response?.status === 403 && data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      try {
+        const u = JSON.parse(localStorage.getItem(USER_KEY) ?? 'null');
+
+        if (u) {
+          localStorage.setItem(
+            USER_KEY,
+            JSON.stringify({ ...u, mustChangePassword: true })
+          );
+        }
+      } catch {
+        // Ignore localStorage or JSON parsing errors
+      }
+
+      if (window.location.pathname !== '/change-password') {
+        window.location.assign('/change-password');
+      }
+    }
+
     return Promise.reject(error);
   }
 );

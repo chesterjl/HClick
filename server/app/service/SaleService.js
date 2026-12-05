@@ -3,12 +3,16 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Sale = require('../models/Sale');
 const SaleReturn = require('../models/SaleReturn');
+const { logMovements } = require('./StockService');
 const makeRef = require('../utils/RefUtil');
 
 const ApiError = require('../utils/ApiError');
 const { assertId } = require('../utils/IdUtil');
 
 const round2 = (n) => Math.round(n * 100) / 100;
+const { DAY } = require('../utils/dates');
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const manilaMidnight = (s) => new Date(`${s}T00:00:00+08:00`);
 
 const createSale = async (body, userId) => {
   const { items, ...rest } = body;
@@ -16,7 +20,7 @@ const createSale = async (body, userId) => {
   const ids = items.map((i) => i.productId);
   if (new Set(ids).size !== ids.length) throw new ApiError(400, 'Duplicate products in items');
 
-  const products = await Product.find({ _id: { $in: ids }, isActive: true }).select('name price');
+  const products = await Product.find({ _id: { $in: ids }, isActive: true }).select('name price costPrice');
   if (products.length !== ids.length) throw new ApiError(400, 'One or more products do not exist or are inactive');
   const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -25,6 +29,7 @@ const createSale = async (body, userId) => {
     return {
       productId: i.productId,
       name: p.name,
+      unitCost: p.costPrice,
       quantity: i.quantity,
       unitPrice: p.price,
       subtotal: round2(i.quantity * p.price),
@@ -58,6 +63,8 @@ const createSale = async (body, userId) => {
         }],
         { session }
       );
+
+      await logMovements('sale', sale.invoiceNo, userId, lineItems.map((i) => ({ productId: i.productId, change: -i.quantity })), session);
     });
   } finally {
     await session.endSession();
@@ -69,20 +76,34 @@ const createSale = async (body, userId) => {
 const getSales = async (query) => {
   const page = Math.max(Number(query.page) || 1, 1);
   const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
+  const { search, paymentMethod, from, to } = query;
+
+  const filter = {};
+  if (paymentMethod) filter.paymentMethod = paymentMethod;
+  if (search) {
+    const regex = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [{ invoiceNo: regex }, { customerName: regex }];
+  }
+  if (from || to) {
+    const start = from ? manilaMidnight(from) : null;
+    const end = to ? new Date(manilaMidnight(to).getTime() + DAY) : null; // "to" is inclusive
+    if (isNaN(start) || isNaN(end)) throw new ApiError(400, 'Invalid date.');
+    if (start && end && start >= end) throw new ApiError(400, '"From" date must be on or before "to" date.');
+    filter.createdAt = { ...(start && { $gte: start }), ...(end && { $lt: end }) };
+  }
 
   const [data, total] = await Promise.all([
-    Sale.find()
-      .select('-items') // light list; details come from getSaleById
+    Sale.find(filter)
+      .select('-items')
       .populate('soldBy', 'name')
       .sort('-createdAt')
       .skip((page - 1) * limit)
       .limit(limit),
-    Sale.countDocuments(),
+    Sale.countDocuments(filter),
   ]);
 
   return { data, page, limit, total, totalPages: Math.ceil(total / limit) };
 };
-
 const getSaleById = async (id) => {
   assertId(id, 'sale id');
   const sale = await Sale.findById(id).populate('soldBy', 'name');
@@ -118,7 +139,7 @@ const createReturn = async (id, body, userId) => {
     if (!s) throw new ApiError(400, 'A returned product was not part of this sale');
     const left = s.quantity - (returned[i.productId] ?? 0);
     if (i.quantity > left) throw new ApiError(409, `Only ${left} of "${s.name}" can still be returned`);
-    return { productId: i.productId, name: s.name, quantity: i.quantity, unitPrice: s.unitPrice, refundAmount: round2(i.quantity * s.unitPrice) };
+    return { productId: i.productId, name: s.name, quantity: i.quantity, unitPrice: s.unitPrice, unitCost: s.unitCost, refundAmount: round2(i.quantity * s.unitPrice) };
   });
 
   let saleReturn;
@@ -137,6 +158,7 @@ const createReturn = async (id, body, userId) => {
           lineItems.map((i) => ({ updateOne: { filter: { _id: i.productId }, update: { $inc: { stock: i.quantity } } } })),
           { session }
         );
+        await logMovements('return', sale.invoiceNo, userId, lineItems.map((i) => ({ productId: i.productId, change: i.quantity })), session);
       }
     });
   } finally {

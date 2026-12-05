@@ -6,15 +6,23 @@ interface Props {
   onClose: () => void;
   title: string;
   children: ReactNode;
-  wide?: boolean; // 1. Add the optional 'wide' prop
+  wide?: boolean;
 }
 
-export default function Modal({ open, onClose, title, children, wide = false }: Props) { // 2. Destructure with default false
+export default function Modal({ open, onClose, title, children, wide = false }: Props) { 
   useEffect(() => {
     if (!open) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
   }, [open, onClose]);
 
   if (!open) return null;

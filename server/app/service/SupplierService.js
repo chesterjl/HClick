@@ -46,6 +46,7 @@ const deleteSupplier = async (id) => {
   }
   const supplier = await Supplier.findByIdAndDelete(id);
   if (!supplier) throw new ApiError(404, 'Supplier not found.');
+  return supplier;
 };
 
 module.exports = { getSuppliers, getSupplierById, createSupplier, updateSupplier, deleteSupplier };

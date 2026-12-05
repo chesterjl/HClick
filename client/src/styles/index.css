@@ -45,3 +45,10 @@
 button {
   cursor: pointer;
 }
+
+@page { margin: 0; } /* removes the browser's URL/date header and footer */
+@media print {
+  body * { visibility: hidden !important; }
+  #receipt, #receipt * { visibility: visible !important; }
+  #receipt { position: fixed; inset: 0; background: #fff; padding: 48px; }
+}

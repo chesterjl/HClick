@@ -73,4 +73,18 @@ const setUserStatus = async (id, body, actorId) => {
   return user;
 };
 
-module.exports = { getUsers, createStaff, resetPassword, setUserStatus };
+const setUserRole = async (id, role, actorId) => {
+  assertId(id, 'user id');
+  const user = await User.findById(id);
+  if (!user) throw new ApiError(404, 'User not found.');
+  if (user.id === actorId) throw new ApiError(400, 'You cannot change your own role.');
+  if (user.role === ROLES.OWNER) throw new ApiError(403, 'Owner role cannot be changed.');
+  if (user.role === role) throw new ApiError(400, `User is already ${role}.`);
+  const from = user.role;
+  user.role = role;
+  user.passwordChangedAt = new Date(); // old tokens are rejected, so the new role applies at next login
+  await user.save();
+  return { user, from };
+};
+
+module.exports = { getUsers, createStaff, resetPassword, setUserStatus, setUserRole };

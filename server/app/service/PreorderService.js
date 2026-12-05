@@ -3,9 +3,11 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const Preorder = require('../models/Preorder');
 const Supplier = require('../models/Supplier');
+const { logMovements, receiveUpdate } = require('./StockService'); // existing import, add receiveUpdate
 const makeRef = require('../utils/RefUtil');
 const ApiError = require('../utils/ApiError');
 const { assertId } = require('../utils/IdUtil');
+const Purchase = require('../models/Purchase');
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const STATUSES = ['pending', 'received', 'cancelled'];
@@ -86,9 +88,19 @@ const updateStatus = async (id, status, userId) => {
 
       if (status === 'received') {
         await Product.bulkWrite(
-          updated.items.map((i) => ({ updateOne: { filter: { _id: i.productId }, update: { $inc: { stock: i.quantity } } } })),
+          updated.items.map((i) => ({updateOne: { filter: { _id: i.productId }, update: receiveUpdate(i) }})),
           { session }
         );
+        await Purchase.create([{
+          supplierId: updated.supplierId,
+          referenceNo: updated.referenceNo,          // PRE-..., stays unique and traceable
+          items: updated.items.map((i) => i.toObject()),
+          totalAmount: updated.totalAmount,
+          purchaseDate: new Date(),
+          notes: `Received from preorder ${updated.referenceNo}`,
+          createdBy: userId,
+        }], { session });
+        await logMovements('preorder', updated.referenceNo, userId, updated.items.map((i) => ({ productId: i.productId, change: i.quantity })), session);
       }
     });
   } finally {

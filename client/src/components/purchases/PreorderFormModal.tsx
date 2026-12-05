@@ -64,8 +64,12 @@ export default function PreorderFormModal({ open, onClose, suppliers, defaultSup
   const updateRow = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const pickProduct = (row: Row, productId: string) => {
     const p = products.find((x) => x._id === productId);
-    updateRow(row.key, { productId, unitCost: row.unitCost === '' && p ? String(p.costPrice) : row.unitCost });
+    updateRow(row.key, { 
+      productId, 
+      unitCost: row.unitCost === '' && p?.costPrice != null ? String(p.costPrice) : row.unitCost,
+    });
   };
+  
   const changeSupplier = (id: string) => { setSupplierId(id); setRows([newRow()]); }; // products belong to one supplier
 
   const total = rows.reduce((sum, r) => {

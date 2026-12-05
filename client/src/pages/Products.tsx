@@ -1,13 +1,14 @@
 // client/src/pages/Products.tsx
 
 import { useState } from 'react';
-import { ImageBrokenIcon, PencilIcon, PlusIcon, MagnifyingGlassIcon, TrashIcon } from '@phosphor-icons/react';
+import { ImageBrokenIcon, PencilIcon, PlusIcon, MagnifyingGlassIcon, TrashIcon, ClockCounterClockwiseIcon } from '@phosphor-icons/react';
 import ProductFormModal from '../components/products/ProductFormModal';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import Modal from '../components/ui/Modal';
 import PageHeader from '../components/ui/PageHeader';
 import Pagination from '../components/ui/Pagination';
+import StockModal from '../components/products/StockModal';
 import Select from '../components/ui/Select';
 import Table, { type Column } from '../components/ui/Table';
 import { useToast } from '../context/ToastContext';
@@ -22,10 +23,12 @@ import { formatCurrency } from '../utils/format';
 import { useDebounce } from '../utils/useDebounce';
 import { useFetch } from '../utils/useFetch';
 import Badge from '../components/ui/Badge';
+import { useAuth } from '../context/AuthContext';
 
 const LIMIT = 10;
 
 export default function Products() {
+  const canManage = useAuth().hasRole('owner', 'manager');
   const toast = useToast();
 
   const [search, setSearch] = useState('');
@@ -39,6 +42,7 @@ export default function Products() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleting, setDeleting] = useState<Product | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [stockFor, setStockFor] = useState<Product | null>(null);
 
   const { data, loading, error, reload } = useFetch(
     () => productService.list({
@@ -107,23 +111,28 @@ export default function Products() {
     },
   ];
 
-  columns.push({
-    header: 'Actions',
-    className: 'text-right',
-    cell: (p) => (
-      <div className="flex justify-end gap-1">
-        <Button variant="ghost" className="size-9 px-0" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}><PencilIcon className="h-4 w-4 shrink-0" /></Button>
-        <Button variant="ghost" className="size-9 px-0 hover:text-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}><TrashIcon className="h-4 w-4 shrink-0" /></Button>
-      </div>
-    ),
-  });
+  if (canManage) {
+    columns.push({
+      header: 'Actions',
+      className: 'text-right',
+      cell: (p) => (
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" className="size-9 px-0" aria-label={`Stock history for ${p.name}`} title="Adjust stock / history" onClick={() => setStockFor(p)}>
+            <ClockCounterClockwiseIcon className="h-4 w-4 shrink-0" />
+          </Button>
+          <Button variant="ghost" className="size-9 px-0" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`}><PencilIcon className="h-4 w-4 shrink-0" /></Button>
+          <Button variant="ghost" className="size-9 px-0 hover:text-danger" onClick={() => setDeleting(p)} aria-label={`Delete ${p.name}`}><TrashIcon className="h-4 w-4 shrink-0" /></Button>
+        </div>
+      ),
+    });
+  }
 
   return (
     <>
       <PageHeader
         title="Products"
         description="Computer parts and their stock levels."
-        action={<Button onClick={openCreate}><PlusIcon className="h-4 w-4" /> Add product</Button>}
+        action={canManage && <Button onClick={openCreate}><PlusIcon className="h-4 w-4" /> Add product</Button>}
       />
 
       <Card>
@@ -174,6 +183,8 @@ export default function Products() {
           <Button variant="danger" loading={deleteLoading} onClick={confirmDelete}>Delete</Button>
         </div>
       </Modal>
+
+      <StockModal product={stockFor} onClose={() => setStockFor(null)} onChanged={reload} />
     </>
   );
 }

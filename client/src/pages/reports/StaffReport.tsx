@@ -1,7 +1,7 @@
 // client/src/pages/reports/StaffReport.tsx
 
 import { useState } from 'react';
-import { CoinsIcon, ReceiptIcon, UsersIcon } from '@phosphor-icons/react';
+import { CoinsIcon, ReceiptIcon, UsersIcon, TrendUpIcon } from '@phosphor-icons/react';
 import { Stat } from '../../components/charts/ChartKit';
 import RangeFilter, { thisMonth } from '../../components/reports/RangeFilter';
 import Badge from '../../components/ui/Badge';
@@ -24,10 +24,11 @@ export default function StaffReport() {
       <RangeFilter range={range} onChange={setRange} />
 
       {s && (
-        <div className="mb-4 grid gap-4 sm:grid-cols-3">
+        <div className="mb-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Stat label="Accounts" value={s.staffCount} hint={`${s.activeStaff} active`} icon={UsersIcon} tone="bg-info-soft text-info" />
           <Stat label="Sales recorded" value={s.totalSales} icon={ReceiptIcon} tone="bg-warning/15 text-warning" />
-          <Stat label="Revenue" value={formatCurrency(s.totalRevenue)} icon={CoinsIcon} tone="bg-primary-soft text-primary" />
+          <Stat label="Net revenue" value={formatCurrency(s.totalRevenue)} icon={CoinsIcon} tone="bg-primary-soft text-primary" />
+          <Stat label="Net profit" value={formatCurrency(s.totalProfit)} hint="Sales made after profit tracking started" icon={TrendUpIcon} tone="bg-success-soft text-success"/>
         </div>
       )}
 
@@ -43,7 +44,8 @@ export default function StaffReport() {
             { header: 'Items sold', cell: (r) => r.itemsSold },
             { header: 'Last sale', cell: (r) => (r.lastSaleAt ? formatDateTime(r.lastSaleAt) : '-') },
             { header: 'Avg sale', cell: (r) => formatCurrency(r.avgSale), className: 'text-right' },
-            { header: 'Revenue', cell: (r) => formatCurrency(r.revenue), className: 'text-right' },
+            { header: 'Net revenue', cell: (r) => formatCurrency(r.revenue), className: 'text-right' },
+            { header: 'Profit', cell: (r) => formatCurrency(r.profit), className: 'text-right' },
           ]}
         />
       </Card>

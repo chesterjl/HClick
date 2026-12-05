@@ -53,6 +53,7 @@ const deleteCategory = async (id) => {
   }
   const category = await Category.findByIdAndDelete(id);
   if (!category) throw new ApiError(404, 'Category not found.');
+  return category;
 };
 
 module.exports = {

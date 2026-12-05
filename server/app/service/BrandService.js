@@ -46,6 +46,7 @@ const deleteBrand = async (id) => {
   }
   const brand = await Brand.findByIdAndDelete(id);
   if (!brand) throw new ApiError(404, 'Brand not found.');
+  return brand;
 };
 
 module.exports = { getBrands, getBrandById, createBrand, updateBrand, deleteBrand };

@@ -45,11 +45,11 @@ const parseRange = (query) => {
   return { from, to, createdAt: { $gte: manilaMidnight(from), $lt: new Date(manilaMidnight(to).getTime() + DAY) } };
 };
 
-//  Staff report 
+// Staff report
 const getStaffReport = async (query) => {
   const { from, to, createdAt } = parseRange(query);
 
-  const [rows, users] = await Promise.all([
+  const [rows, users, refunds] = await Promise.all([
     Sale.aggregate([
       { $match: { createdAt } },
       {
@@ -59,21 +59,88 @@ const getStaffReport = async (query) => {
           revenue: { $sum: '$totalAmount' },
           itemsSold: { $sum: { $sum: '$items.quantity' } },
           lastSaleAt: { $max: '$createdAt' },
+          profit: {
+            $sum: {
+              $sum: {
+                $map: {
+                  input: '$items',
+                  as: 'i',
+                  in: {
+                    $cond: [
+                      { $ne: [{ $type: '$$i.unitCost' }, 'missing'] },
+                      {
+                        $multiply: [
+                          '$$i.quantity',
+                          { $subtract: ['$$i.unitPrice', '$$i.unitCost'] },
+                        ],
+                      },
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          },
         },
       },
     ]),
     User.find().select('name email role isActive').sort('name').lean(),
+    SaleReturn.aggregate([
+      { $match: { createdAt } },
+      { $lookup: { from: 'sales', localField: 'saleId', foreignField: '_id', as: 'sale' } },
+      { $unwind: '$sale' },
+      {
+        $group: {
+          _id: '$sale.soldBy',
+          refund: { $sum: '$totalRefund' },
+          loss: {
+            $sum: {
+              $sum: {
+                $map: {
+                  input: '$items',
+                  as: 'i',
+                  in: {
+                    $cond: [
+                      { $ne: [{ $type: '$$i.unitCost' }, 'missing'] },
+                      {
+                        $subtract: [
+                          '$$i.refundAmount',
+                          {
+                            $cond: [
+                              '$restocked',
+                              { $multiply: ['$$i.quantity', '$$i.unitCost'] },
+                              0,
+                            ],
+                          },
+                        ],
+                      },
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ]),
   ]);
+
+  const refundByUser = new Map(refunds.map((x) => [String(x._id), x.refund]));
+  const lossByUser = new Map(refunds.map((x) => [String(x._id), x.loss]));
 
   const byUser = new Map(rows.map((r) => [String(r._id), r]));
   const staff = users
     .map((u) => {
       const r = byUser.get(String(u._id));
       const sales = r?.sales ?? 0;
-      const revenue = r?.revenue ?? 0;
+      const revenue = (r?.revenue ?? 0) - (refundByUser.get(String(u._id)) ?? 0);
+      const profit = (r?.profit ?? 0) - (lossByUser.get(String(u._id)) ?? 0);
+
       return {
         userId: String(u._id), name: u.name, email: u.email, role: u.role, isActive: u.isActive,
         sales, itemsSold: r?.itemsSold ?? 0, revenue: round2(revenue),
+        profit: round2(profit),
         avgSale: sales > 0 ? round2(revenue / sales) : 0, lastSaleAt: r?.lastSaleAt ?? null,
       };
     })
@@ -86,6 +153,7 @@ const getStaffReport = async (query) => {
       activeStaff: users.filter((u) => u.isActive).length,
       totalSales: staff.reduce((s, x) => s + x.sales, 0),
       totalRevenue: round2(staff.reduce((s, x) => s + x.revenue, 0)),
+      totalProfit: round2(staff.reduce((s, x) => s + x.profit, 0)),
     },
     rows: staff,
   };

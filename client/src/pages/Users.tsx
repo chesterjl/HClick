@@ -35,6 +35,7 @@ export default function Users() {
   const debouncedSearch = useDebounce(search);
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
+  const [roleChange, setRoleChange] = useState<{ u: User; role: 'staff' | 'manager' } | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['users', { page, search: debouncedSearch.trim(), status }],
@@ -58,6 +59,13 @@ export default function Users() {
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const roleMutation = useMutation({
+    mutationFn: ({ u, role }: { u: User; role: 'staff' | 'manager' }) => userService.setRole(u._id, role),
+    onSuccess: (res) => { toast.success(res.message); void queryClient.invalidateQueries({ queryKey: ['users'] }); },
+    onError: (err) => toast.error(getErrorMessage(err)),
+    onSettled: () => setRoleChange(null),
   });
 
   const columns: Column<User>[] = [
@@ -86,9 +94,12 @@ export default function Users() {
         // The backend blocks these too; the UI just hides the buttons
         if (u._id === me?._id || u.role === 'owner') return <span className="text-ink-muted">-</span>;
         return (
-          <div className="flex justify-end gap-1">
+          <div className="flex flex-wrap justify-end gap-1">
             <Button variant="ghost" className="size-9 px-0" aria-label={`Reset password for ${u.name}`} title="Reset password" onClick={() => setResetting(u)}>
               <KeyIcon className="h-4 w-4 shrink-0" />
+            </Button>
+            <Button variant="secondary" className="h-9" onClick={() => setRoleChange({ u, role: u.role === 'manager' ? 'staff' : 'manager' })}>
+              {u.role === 'manager' ? 'Make staff' : 'Make manager'}
             </Button>
             {u.isActive ? (
               <Button variant="secondary" className="h-9 hover:text-danger" onClick={() => { setReason(''); setDeactivating(u); }}>Deactivate</Button>
@@ -153,6 +164,13 @@ export default function Users() {
         open={Boolean(reactivating)} title="Reactivate account" confirmLabel="Reactivate" loading={statusMutation.isPending}
         message={<><span className="font-medium text-ink">{reactivating?.name}</span> will be able to log in again.</>}
         onConfirm={() => reactivating && statusMutation.mutate({ u: reactivating, isActive: true })} onCancel={() => setReactivating(null)}
+      />
+      <ConfirmModal
+        open={Boolean(roleChange)} title="Change role" confirmLabel="Change role" loading={roleMutation.isPending}
+        message={roleChange && (roleChange.role === 'manager'
+          ? <><span className="font-medium text-ink">{roleChange.u.name}</span> will be able to manage products, suppliers, stock and purchases, and see cost prices. They will be signed out and must log in again.</>
+          : <><span className="font-medium text-ink">{roleChange.u.name}</span> will lose management access and become regular staff. They will be signed out and must log in again.</>)}
+        onConfirm={() => roleChange && roleMutation.mutate(roleChange)} onCancel={() => setRoleChange(null)}
       />
     </>
   );

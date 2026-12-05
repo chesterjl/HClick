@@ -6,8 +6,8 @@ import type { ApiResponse, ListParams, Paginated, Product } from './types';
 // create/update send multipart FormData (fields + optional "image" file)
 export const productService = {
   list: async (params?: ListParams) => (await api.get<Paginated<Product>>('/products', { params })).data,
-  create: async (form: FormData) => (await api.post<ApiResponse<Product>>('/products', form)).data,
-  update: async (id: string, form: FormData) => (await api.put<ApiResponse<Product>>(`/products/${id}`, form)).data,
+  create: async (form: FormData) => (await api.post<ApiResponse<Product>>('/products', form, { timeout: 120000 })).data,
+  update: async (id: string, form: FormData) => (await api.put<ApiResponse<Product>>(`/products/${id}`, form , { timeout: 120000 })).data,
   remove: async (id: string) => (await api.delete<{ success: boolean; message: string }>(`/products/${id}`)).data,
 };
 

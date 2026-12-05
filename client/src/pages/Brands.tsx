@@ -1,5 +1,4 @@
 // client/src/pages/Brands.tsx
-
 import { useState } from 'react';
 import BrandFormModal from '../components/brands/BrandFormModal';
 import Button from '../components/ui/Button';
@@ -13,8 +12,10 @@ import { brandService } from '../service/brandService';
 import type { Brand } from '../service/types';
 import { useFetch } from '../utils/useFetch';
 import { PencilIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { useAuth } from '../context/AuthContext';
 
 export default function Brands() {
+  const canManage = useAuth().hasRole('owner', 'manager');
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(brandService.list);
 
@@ -43,30 +44,32 @@ export default function Brands() {
     { header: 'Products', cell: (c) => c.productCount ?? 0 },
   ];
 
-  columns.push({
-    header: 'Actions',
-    className: 'text-right',
-    cell: (c) => (
-      <div className="flex items-center justify-end gap-1">
-        <Button variant="ghost" className="inline-flex h-9 w-9 items-center justify-center p-0" aria-label={`Edit ${c.name}`} onClick={() => { setEditing(c); setFormOpen(true); }}>
-          <PencilIcon className="h-4 w-4 shrink-0" />
-        </Button>
-          <span title={c.productCount ? `Used by ${c.productCount} product(s)` : undefined}>
-            <Button variant="ghost" className="size-9 px-0 hover:text-danger" 
-              disabled={(c.productCount ?? 0) > 0} aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)}>
-              <TrashIcon className="h-4 w-4 shrink-0" />
-            </Button>
-          </span>
-      </div>
-    ),
-  });
+  if (canManage) {
+    columns.push({
+      header: 'Actions',
+      className: 'text-right',
+      cell: (c) => (
+        <div className="flex items-center justify-end gap-1">
+          <Button variant="ghost" className="inline-flex h-9 w-9 items-center justify-center p-0" aria-label={`Edit ${c.name}`} onClick={() => { setEditing(c); setFormOpen(true); }}>
+            <PencilIcon className="h-4 w-4 shrink-0" />
+          </Button>
+            <span title={c.productCount ? `Used by ${c.productCount} product(s)` : undefined}>
+              <Button variant="ghost" className="size-9 px-0 hover:text-danger" 
+                disabled={(c.productCount ?? 0) > 0} aria-label={`Delete ${c.name}`} onClick={() => setDeleting(c)}>
+                <TrashIcon className="h-4 w-4 shrink-0" />
+              </Button>
+            </span>
+        </div>
+      ),
+    });
+  }
 
   return (
     <>
       <PageHeader
         title="Brands"
         description="Manufacturers of your products (Asus, Nvidia, Logitech...)."
-        action={<Button onClick={() => { setEditing(null); setFormOpen(true); }}><PlusIcon className="h-4 w-4 shrink-0" /> Add brand</Button>}
+        action={canManage && <Button onClick={() => { setEditing(null); setFormOpen(true); }}><PlusIcon className="h-4 w-4 shrink-0" /> Add brand</Button>}
       />
       <Card>
         <Table<Brand> loading={loading} error={error} data={data?.data ?? []} rowKey={(b) => b._id} columns={columns} emptyMessage="No brands yet. Add your first one." />

@@ -1,9 +1,11 @@
-// client/src/pages/Account.tsx
 
-import { CalendarBlankIcon, EnvelopeSimpleIcon, PhoneIcon, SignOutIcon, type Icon } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { CalendarBlankIcon, EnvelopeSimpleIcon, KeyIcon, PencilIcon, PhoneIcon, SignOutIcon, type Icon } from '@phosphor-icons/react';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import ChangePasswordModal from '../components/account/ChangePasswordModal';
+import EditProfileModal from '../components/account/EditProfileModal';
 import PageHeader from '../components/ui/PageHeader';
 import { useAuth } from '../context/AuthContext';
 import { cn } from '../utils/cn';
@@ -11,6 +13,9 @@ import { formatDate } from '../utils/format';
 
 export default function Account() {
   const { user, logout } = useAuth();
+  const [editOpen, setEditOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+
   if (!user) return null;
 
   const tiles: { label: string; value: string; icon: Icon; wide?: boolean }[] = [
@@ -47,7 +52,19 @@ export default function Account() {
             </div>
           ))}
         </dl>
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setEditOpen(true)}>
+            <PencilIcon className="h-4 w-4 shrink-0" /> Edit profile
+          </Button>
+          <Button variant="secondary" onClick={() => setPasswordOpen(true)}>
+            <KeyIcon className="h-4 w-4 shrink-0" /> Change password
+          </Button>
+        </div>
       </Card>
+
+      <EditProfileModal open={editOpen} onClose={() => setEditOpen(false)} />
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} />
     </>
   );
 }

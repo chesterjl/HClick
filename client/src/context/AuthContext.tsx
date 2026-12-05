@@ -12,6 +12,7 @@ interface AuthContextValue {
   hasRole: (...roles: Role[]) => boolean;
   login: (body: { email: string; password: string }) => Promise<string>;
   changePassword: (body: { currentPassword: string; newPassword: string; confirmPassword: string }) => Promise<string>;
+  updateProfile: (body: { name: string; phone?: string }) => Promise<string>;
   logout: () => void;
 }
 
@@ -59,6 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       hasRole: (...roles) => Boolean(user && roles.includes(user.role)),
       login: async (body) => persist(await authService.login(body)),
       changePassword: async (body) => persist(await authService.changePassword(body)),
+      updateProfile: async (body) => {
+        const res = await authService.updateProfile(body);
+        localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+        setUser(res.data);
+        return res.message;
+      },
       logout,
     }),
     [user, token, logout]

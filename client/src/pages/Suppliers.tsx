@@ -11,7 +11,6 @@ import { useToast } from '../context/ToastContext';
 import { getErrorMessage } from '../service/api';
 import { supplierService } from '../service/supplierService';
 import type { Supplier } from '../service/types';
-import { cn } from '../utils/cn';
 import { useDebounce } from '../utils/useDebounce';
 import { useFetch } from '../utils/useFetch';
 import { MagnifyingGlassIcon, PencilIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';

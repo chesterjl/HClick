@@ -40,7 +40,7 @@ export default function Table<T>({
   return (
     <>
       {/* Mobile: one card per row */}
-      <div className="space-y-3 md:hidden">
+      <div className="space-y-3 md:hidden print:hidden">
         {data.map((row) => (
           <div key={rowKey(row)} className="rounded-lg border border-line p-3">
             <dl className="space-y-2 text-sm">

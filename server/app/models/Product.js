@@ -19,6 +19,8 @@ const productSchema = new Schema({
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
-productSchema.index({ name: 'text', sku: 'text' });
+productSchema.index({ categoryId: 1 });
+productSchema.index({ brandId: 1 });
+productSchema.index({ supplierId: 1 });
 
 module.exports = mongoose.model('Product', productSchema);

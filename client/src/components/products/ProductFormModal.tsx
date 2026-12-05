@@ -70,15 +70,7 @@ const fromProduct = (p: Product): FormState => ({
 const toNumber = (v: string) => (v.trim() === '' ? NaN : Number(v));
 const MAX_IMAGE = 5 * 1024 * 1024; // same limit as the backend
 
-export default function ProductFormModal({ 
-  open, 
-  onClose, 
-  product, 
-  categories, 
-  brands, 
-  suppliers, 
-  onSaved 
-}: Props) {
+export default function ProductFormModal({open,  onClose,  product,  categories,  brands,  suppliers, onSaved}: Props) {
   const toast = useToast();
   const [form, setForm] = useState<FormState>(EMPTY);
   const [file, setFile] = useState<File | null>(null);
@@ -105,12 +97,12 @@ export default function ProductFormModal({
   const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [key]: e.target.value });
 
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null;
     if (picked && !IMAGE_TYPES.includes(picked.type)) return setErrors({ ...errors, image: 'Use a JPG, PNG, WebP or GIF image.' });
     if (picked && picked.size > MAX_IMAGE) return setErrors({ ...errors, image: 'Image is too large (max 5MB).' });
     setErrors({ ...errors, image: undefined });
-    setFile(picked);
+    setFile(picked ? await compressImage(picked) : null);
   };
 
   const validate = () => {
@@ -121,10 +113,6 @@ export default function ProductFormModal({
     if (!form.name.trim()) next.name = 'Enter a product name.';
     else if (!/\p{L}/u.test(form.name)) next.name = 'Product name must include at least one letter.';
 
-    if (!(toNumber(form.price) > 0 && toNumber(form.price) <= MAX_MONEY)) {
-      next.price = 'Enter a price above 0, up to 10,000,000.';
-    }
-    
     // SKU Validation (Replaced old logic)
     if (!form.sku.trim()) {
       next.sku = 'Enter a SKU.';
@@ -141,16 +129,15 @@ export default function ProductFormModal({
     if (form.reorderLevel !== '' && !(Number.isInteger(toNumber(form.reorderLevel)) && toNumber(form.reorderLevel) >= 0)) {
       next.reorderLevel = 'Enter a whole number, 0 or more.';
     }
-    
-    // Cost Price Validation (Updated with MAX_MONEY limit)
-    if (!(toNumber(form.costPrice) >= 0 && toNumber(form.costPrice) <= MAX_MONEY)) {
-      next.costPrice = 'Enter a cost from 0 to 10,000,000.';
-    }
-    
-    // Price Validation (Updated with MAX_MONEY limit)
-    if (!(toNumber(form.price) >= 0 && toNumber(form.price) <= MAX_MONEY)) {
-      next.price = 'Enter a price from 0 to 10,000,000.';
-    }
+        
+    const price = toNumber(form.price), cost = toNumber(form.costPrice);
+    const twoDecimals = (v: number) => Math.round(v * 100) / 100 === v;
+
+    if (!(price > 0 && price <= MAX_MONEY)) next.price = 'Enter a price above 0, up to 10,000,000.';
+    else if (!twoDecimals(price)) next.price = 'Use at most 2 decimal places.';
+
+    if (!(cost >= 0 && cost <= MAX_MONEY)) next.costPrice = 'Enter a cost from 0 to 10,000,000.';
+    else if (!twoDecimals(cost)) next.costPrice = 'Use at most 2 decimal places.';
 
     setErrors((prev) => ({ ...next, image: prev.image }));
     return Object.keys(next).length === 0;
@@ -213,6 +200,10 @@ export default function ProductFormModal({
             value={form.stock} error={errors.stock} onChange={set('stock')} disabled={Boolean(product)} />
           <Input label="Reorder level" type="number" min="0" step="1" value={form.reorderLevel} error={errors.reorderLevel} onChange={set('reorderLevel')} />
         </div>
+        {toNumber(form.price) < toNumber(form.costPrice) && (
+          <p className="text-xs text-warning">Selling price is below cost price. You will lose money on each sale.</p>
+        )}
+
 
         <div className="space-y-1.5">
           <label htmlFor="product-image" className="text-sm font-medium">Image (optional, max 5MB)</label>
@@ -237,4 +228,17 @@ export default function ProductFormModal({
       </form>
     </Modal>
   );
+}
+
+async function compressImage(file: File, maxSize = 1600): Promise<File> {
+  if (file.type === 'image/gif') return file;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, maxSize / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', 0.85));
+  if (!blob || blob.size >= file.size) return file;
+  return new File([blob], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' });
 }
